@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="IssueTracker.ConsoleApp/IssueTracker.ConsoleApp.csproj" Id="32d4dbfd-fe24-48fa-ab10-c99aa8dbc431" />
+  <Project Path="IssueTracker.Database/IssueTracker.Database.csproj" Id="3e39f6ff-f6fd-4216-9a31-dc234e8bd414" />
+  <Project Path="IssueTracker.Domain/IssueTracker.Domain.csproj" />
+  <Project Path="IssueTracker.WebApi/IssueTracker.WebApi.csproj" Id="77885cbd-4e37-41cc-a9ae-c27be6b01023" />
+  <Project Path="IssueTracker.WinFormsApp/IssueTracker.WinFormsApp.csproj" Id="6487bdbf-b1f7-4519-b4dd-55beb3cadafa" />
+</Solution>
