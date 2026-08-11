@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 namespace IssueTracker.Domain.Models;
-//department
+
     public class Department
     {
         public int DepartmentId { get; set; }
