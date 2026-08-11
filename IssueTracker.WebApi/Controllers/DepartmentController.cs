@@ -73,7 +73,7 @@ public class DepartmentController : ControllerBase
         {
             return NotFound(new DepartmentPatchResponseModel
             {
-                Message = "This department doesn't exist."
+                Message = "Department doesn't exist."
             });
         }
 
