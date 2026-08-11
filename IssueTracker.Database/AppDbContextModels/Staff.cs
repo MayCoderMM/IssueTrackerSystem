@@ -17,7 +17,7 @@ public partial class Staff
 
     public virtual Department Department { get; set; } = null!;
 
-    public virtual ICollection<Issue> IssueAssignees { get; set; } = new List<Issue>();
+    //public virtual ICollection<Issue> IssueAssignees { get; set; } = new List<Issue>();
 
-    public virtual ICollection<Issue> IssueSupervisors { get; set; } = new List<Issue>();
+    //public virtual ICollection<Issue> IssueSupervisors { get; set; } = new List<Issue>();
 }

@@ -9,5 +9,5 @@ public partial class Priority
 
     public string PriorityName { get; set; } = null!;
 
-    public virtual ICollection<Issue> Issues { get; set; } = new List<Issue>();
+    //public virtual ICollection<Issue> Issues { get; set; } = new List<Issue>();
 }

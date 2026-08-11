@@ -9,5 +9,5 @@ public partial class IssueType
 
     public string IssueTypeName { get; set; } = null!;
 
-    public virtual ICollection<Issue> Issues { get; set; } = new List<Issue>();
+    //public virtual ICollection<Issue> Issues { get; set; } = new List<Issue>();
 }
