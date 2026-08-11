@@ -29,24 +29,24 @@ namespace IssueTracker.WinFormsApp
         {
             this.Load += MainForm_Load;
 
-            // Filter actions
+   
             btnSearch.Click += btnSearch_Click;
             btnClear.Click += btnClear_Click;
             txtSearch.KeyDown += TxtSearch_KeyDown;
 
-            // Form actions
+     
             btnNew.Click += btnNew_Click;
             btnSave.Click += btnSave_Click;
             btnUpdate.Click += btnUpdate_Click;
             btnDelete.Click += btnDelete_Click;
             btnClearForm.Click += btnClearForm_Click;
 
-            // List actions
+
             btnRefresh.Click += btnRefresh_Click;
             dgvIssues.SelectionChanged += dgvIssues_SelectionChanged;
             dgvIssues.CellPainting += dgvIssues_CellPainting;
 
-            // Navigation & Extra features
+
             btnReports.Click += btnReports_Click;
             btnExit.Click += (s, e) => Application.Exit();
             btnIssueLists.Click += async (s, e) => await LoadIssuesAsync();
@@ -72,7 +72,6 @@ namespace IssueTracker.WinFormsApp
             dgvIssues.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvIssues.MultiSelect = false;
 
-            // Map data property names correctly
             colIssueId.DataPropertyName = "IssueId";
             colTitle.DataPropertyName = "Title";
             colStatus.DataPropertyName = "StatusName";
@@ -88,7 +87,7 @@ namespace IssueTracker.WinFormsApp
             await LoadLookupDataAsync();
             await LoadIssuesAsync();
 
-            // Wire combo box selection changes after initial load
+ 
             cmbStatus.SelectedIndexChanged += async (s, ev) => await LoadIssuesAsync();
             cmbPriority.SelectedIndexChanged += async (s, ev) => await LoadIssuesAsync();
             cmbDepartment.SelectedIndexChanged += async (s, ev) => await LoadIssuesAsync();
@@ -119,29 +118,29 @@ namespace IssueTracker.WinFormsApp
                 cmbPriority.DisplayMember = "Name";
                 cmbPriority.ValueMember = "Id";
 
-                // Setup Filter Department Combo
+                // Filter Department Combo
                 var filterDepartments = new List<LookupItem> { new LookupItem { Id = 0, Name = "All" } };
                 filterDepartments.AddRange(departments);
                 cmbDepartment.DataSource = filterDepartments;
                 cmbDepartment.DisplayMember = "Name";
                 cmbDepartment.ValueMember = "Id";
 
-                // Setup Form Status Combo
+                // Form Status Combo
                 cmbFormStatus.DataSource = new List<LookupItem>(statuses);
                 cmbFormStatus.DisplayMember = "Name";
                 cmbFormStatus.ValueMember = "Id";
 
-                // Setup Form Priority Combo
+                // Form Priority Combo
                 cmbFormPriority.DataSource = new List<LookupItem>(priorities);
                 cmbFormPriority.DisplayMember = "Name";
                 cmbFormPriority.ValueMember = "Id";
 
-                // Setup Form Issue Type Combo
+                // Form Issue Type Combo
                 cmbFormIssueType.DataSource = new List<LookupItem>(issueTypes);
                 cmbFormIssueType.DisplayMember = "Name";
                 cmbFormIssueType.ValueMember = "Id";
 
-                // Setup Form Department Combo
+                // Form Department Combo
                 cmbFormDepartment.DataSource = new List<LookupItem>(departments);
                 cmbFormDepartment.DisplayMember = "Name";
                 cmbFormDepartment.ValueMember = "Id";
@@ -400,20 +399,20 @@ namespace IssueTracker.WinFormsApp
                     switch (val.ToLower())
                     {
                         case "open":
-                            bgColor = Color.FromArgb(220, 252, 231); // Soft Green
+                            bgColor = Color.FromArgb(220, 252, 231);
                             textColor = Color.FromArgb(21, 128, 61);
                             break;
                         case "processing":
-                            bgColor = Color.FromArgb(219, 234, 254); // Soft Blue
+                            bgColor = Color.FromArgb(219, 234, 254); 
                             textColor = Color.FromArgb(29, 78, 216);
                             break;
                         case "pending":
-                            bgColor = Color.FromArgb(255, 237, 213); // Soft Orange
+                            bgColor = Color.FromArgb(255, 237, 213); 
                             textColor = Color.FromArgb(194, 65, 12);
                             break;
                         case "closed":
                         default:
-                            bgColor = Color.FromArgb(243, 244, 246); // Soft Grey
+                            bgColor = Color.FromArgb(243, 244, 246); 
                             textColor = Color.FromArgb(75, 85, 99);
                             break;
                     }
@@ -423,22 +422,22 @@ namespace IssueTracker.WinFormsApp
                     switch (val.ToLower())
                     {
                         case "high":
-                            bgColor = Color.FromArgb(254, 226, 226); // Soft Red
+                            bgColor = Color.FromArgb(254, 226, 226); 
                             textColor = Color.FromArgb(185, 28, 28);
                             break;
                         case "medium":
-                            bgColor = Color.FromArgb(254, 249, 195); // Soft Yellow
+                            bgColor = Color.FromArgb(254, 249, 195); 
                             textColor = Color.FromArgb(161, 98, 7);
                             break;
                         case "low":
                         default:
-                            bgColor = Color.FromArgb(220, 252, 231); // Soft Green
+                            bgColor = Color.FromArgb(220, 252, 231); 
                             textColor = Color.FromArgb(21, 128, 61);
                             break;
                     }
                 }
 
-                // Measure Text and Draw Rounded Pill Badge
+              
                 using (Font font = new Font("Segoe UI", 8.5F, FontStyle.Bold))
                 {
                     Size textSize = TextRenderer.MeasureText(val, font);
@@ -470,18 +469,18 @@ namespace IssueTracker.WinFormsApp
             int diameter = radius * 2;
             Rectangle arc = new Rectangle(rect.X, rect.Y, diameter, diameter);
 
-            // top left arc
+            
             path.AddArc(arc, 180, 90);
 
-            // top right arc
+           
             arc.X = rect.Right - diameter;
             path.AddArc(arc, 270, 90);
 
-            // bottom right arc
+          
             arc.Y = rect.Bottom - diameter;
             path.AddArc(arc, 0, 90);
 
-            // bottom left arc
+        
             arc.X = rect.X;
             path.AddArc(arc, 90, 90);
 
