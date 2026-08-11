@@ -161,7 +161,6 @@ while (true)
             }
         }
 
-        // DB Fallback
         try
         {
             using var db = new AppDbContext();
@@ -192,7 +191,7 @@ while (true)
             }
         }
 
-        // DB Fallback
+ 
         try
         {
             using var db = new AppDbContext();
@@ -273,7 +272,6 @@ while (true)
             return;
         }
 
-        // DB Fallback
         try
         {
             using var db = new AppDbContext();
@@ -323,7 +321,6 @@ while (true)
             return;
         }
 
-        // DB Fallback
         try
         {
             using var db = new AppDbContext();
@@ -364,7 +361,7 @@ while (true)
             }
         }
 
-        // DB Fallback
+
         try
         {
             using var db = new AppDbContext();
@@ -396,8 +393,7 @@ while (true)
             }
         }
 
-        // DB Fallback
-        try
+               try
         {
             using var db = new AppDbContext();
             var list = db.Priorities.ToList();
@@ -428,7 +424,7 @@ while (true)
             }
         }
 
-        // DB Fallback
+
         try
         {
             using var db = new AppDbContext();
@@ -460,7 +456,7 @@ while (true)
             }
         }
 
-        // DB Fallback
+
         try
         {
             using var db = new AppDbContext();
@@ -492,7 +488,7 @@ while (true)
             }
         }
 
-        // DB Fallback
+  
         try
         {
             using var db = new AppDbContext();
