@@ -14,7 +14,6 @@ namespace IssueTracker.WinFormsApp
     {
         private readonly IssueApiService _apiService;
         private List<IssueViewModel> _currentIssues = new List<IssueViewModel>();
-        private int? _selectedIssueId = null;
         private bool _isDarkMode = false;
 
         public MainForm()
@@ -29,28 +28,19 @@ namespace IssueTracker.WinFormsApp
         {
             this.Load += MainForm_Load;
 
-   
             btnSearch.Click += btnSearch_Click;
             btnClear.Click += btnClear_Click;
             txtSearch.KeyDown += TxtSearch_KeyDown;
 
-     
-            btnNew.Click += btnNew_Click;
-            btnSave.Click += btnSave_Click;
-            btnUpdate.Click += btnUpdate_Click;
-            btnDelete.Click += btnDelete_Click;
-            btnClearForm.Click += btnClearForm_Click;
-
-
-            btnRefresh.Click += btnRefresh_Click;
-            dgvIssues.SelectionChanged += dgvIssues_SelectionChanged;
+            btnRefresh.Click += async (s, e) => await LoadIssuesAsync();
+            dgvIssues.CellDoubleClick += async (s, e) => await OpenEditIssueFormAsync();
             dgvIssues.CellPainting += dgvIssues_CellPainting;
 
-
             btnReports.Click += btnReports_Click;
+            btnDepartment.Click += btnDepartment_Click;
             btnExit.Click += (s, e) => Application.Exit();
             btnIssueLists.Click += async (s, e) => await LoadIssuesAsync();
-            btnCreateIssue.Click += (s, e) => btnNew_Click(s, e);
+            btnCreateIssue.Click += async (s, e) => await OpenCreateIssueFormAsync();
             chkDarkMode.CheckedChanged += chkDarkMode_CheckedChanged;
         }
 
@@ -103,6 +93,7 @@ namespace IssueTracker.WinFormsApp
                 var priorities = await _apiService.GetPrioritiesAsync();
                 var issueTypes = await _apiService.GetIssueTypesAsync();
                 var departments = await _apiService.GetDepartmentsAsync();
+                var staffs = await _apiService.GetStaffsAsync();
 
                 // Setup Filter Status Combo
                 var filterStatuses = new List<LookupItem> { new LookupItem { Id = 0, Name = "All" } };
@@ -124,26 +115,6 @@ namespace IssueTracker.WinFormsApp
                 cmbDepartment.DataSource = filterDepartments;
                 cmbDepartment.DisplayMember = "Name";
                 cmbDepartment.ValueMember = "Id";
-
-                // Form Status Combo
-                cmbFormStatus.DataSource = new List<LookupItem>(statuses);
-                cmbFormStatus.DisplayMember = "Name";
-                cmbFormStatus.ValueMember = "Id";
-
-                // Form Priority Combo
-                cmbFormPriority.DataSource = new List<LookupItem>(priorities);
-                cmbFormPriority.DisplayMember = "Name";
-                cmbFormPriority.ValueMember = "Id";
-
-                // Form Issue Type Combo
-                cmbFormIssueType.DataSource = new List<LookupItem>(issueTypes);
-                cmbFormIssueType.DisplayMember = "Name";
-                cmbFormIssueType.ValueMember = "Id";
-
-                // Form Department Combo
-                cmbFormDepartment.DataSource = new List<LookupItem>(departments);
-                cmbFormDepartment.DisplayMember = "Name";
-                cmbFormDepartment.ValueMember = "Id";
             }
             catch (Exception ex)
             {
@@ -201,175 +172,23 @@ namespace IssueTracker.WinFormsApp
             await LoadIssuesAsync();
         }
 
-        private void btnNew_Click(object? sender, EventArgs e)
+        private async Task OpenCreateIssueFormAsync()
         {
-            ClearFormFields();
-        }
-
-        private void btnClearForm_Click(object? sender, EventArgs e)
-        {
-            ClearFormFields();
-        }
-
-        private void ClearFormFields()
-        {
-            _selectedIssueId = null;
-            txtTitle.Text = "";
-            txtOwner.Text = "";
-            txtDescription.Text = "";
-
-            if (cmbFormStatus.Items.Count > 0) cmbFormStatus.SelectedIndex = 0;
-            if (cmbFormPriority.Items.Count > 0) cmbFormPriority.SelectedIndex = 0;
-            if (cmbFormIssueType.Items.Count > 0) cmbFormIssueType.SelectedIndex = 0;
-            if (cmbFormDepartment.Items.Count > 0) cmbFormDepartment.SelectedIndex = 0;
-
-            dgvIssues.ClearSelection();
-        }
-
-        private async void btnSave_Click(object? sender, EventArgs e)
-        {
-            if (!ValidateFormInput()) return;
-
-            var model = new IssueViewModel
+            using var form = new IssueForm(_apiService, _isDarkMode);
+            if (form.ShowDialog(this) == DialogResult.OK)
             {
-                Title = txtTitle.Text.Trim(),
-                StatusId = cmbFormStatus.SelectedValue is int sId ? sId : 0,
-                PriorityId = cmbFormPriority.SelectedValue is int pId ? pId : 0,
-                IssueTypeId = cmbFormIssueType.SelectedValue is int tId ? tId : 0,
-                DepartmentId = cmbFormDepartment.SelectedValue is int dId ? dId : 0,
-                IssueOwner = txtOwner.Text.Trim(),
-                Description = txtDescription.Text.Trim(),
-                CreatedBy = "Admin User"
-            };
-
-            var result = await _apiService.CreateIssueAsync(model);
-            if (result.IsSuccess)
-            {
-                MessageBox.Show(result.Message, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                ClearFormFields();
                 await LoadIssuesAsync();
             }
-            else
-            {
-                MessageBox.Show(result.Message, "Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
         }
 
-        private async void btnUpdate_Click(object? sender, EventArgs e)
+        private async Task OpenEditIssueFormAsync()
         {
-            if (!_selectedIssueId.HasValue)
+            if (dgvIssues.SelectedRows.Count > 0 && dgvIssues.SelectedRows[0].DataBoundItem is IssueViewModel issue)
             {
-                MessageBox.Show("Please select an issue from the list to update.", "Selection Required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            if (!ValidateFormInput()) return;
-
-            var model = new IssueViewModel
-            {
-                IssueId = _selectedIssueId.Value,
-                Title = txtTitle.Text.Trim(),
-                StatusId = cmbFormStatus.SelectedValue is int sId ? sId : 0,
-                PriorityId = cmbFormPriority.SelectedValue is int pId ? pId : 0,
-                IssueTypeId = cmbFormIssueType.SelectedValue is int tId ? tId : 0,
-                DepartmentId = cmbFormDepartment.SelectedValue is int dId ? dId : 0,
-                IssueOwner = txtOwner.Text.Trim(),
-                Description = txtDescription.Text.Trim()
-            };
-
-            var result = await _apiService.UpdateIssueAsync(_selectedIssueId.Value, model);
-            if (result.IsSuccess)
-            {
-                MessageBox.Show(result.Message, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                await LoadIssuesAsync();
-            }
-            else
-            {
-                MessageBox.Show(result.Message, "Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private async void btnDelete_Click(object? sender, EventArgs e)
-        {
-            if (!_selectedIssueId.HasValue)
-            {
-                MessageBox.Show("Please select an issue from the list to delete.", "Selection Required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            var confirm = MessageBox.Show($"Are you sure you want to delete Issue #{_selectedIssueId.Value} ({txtTitle.Text})?", "Confirm Delete", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (confirm != DialogResult.Yes) return;
-
-            var result = await _apiService.DeleteIssueAsync(_selectedIssueId.Value);
-            if (result.IsSuccess)
-            {
-                MessageBox.Show(result.Message, "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                ClearFormFields();
-                await LoadIssuesAsync();
-            }
-            else
-            {
-                MessageBox.Show(result.Message, "Failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private async void btnRefresh_Click(object? sender, EventArgs e)
-        {
-            await LoadIssuesAsync();
-        }
-
-        private bool ValidateFormInput()
-        {
-            if (string.IsNullOrWhiteSpace(txtTitle.Text))
-            {
-                MessageBox.Show("Title is required.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                txtTitle.Focus();
-                return false;
-            }
-
-            if (cmbFormStatus.SelectedValue == null)
-            {
-                MessageBox.Show("Status is required.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            if (cmbFormPriority.SelectedValue == null)
-            {
-                MessageBox.Show("Priority is required.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            if (cmbFormIssueType.SelectedValue == null)
-            {
-                MessageBox.Show("Issue Type is required.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            if (cmbFormDepartment.SelectedValue == null)
-            {
-                MessageBox.Show("Department is required.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            return true;
-        }
-
-        private void dgvIssues_SelectionChanged(object? sender, EventArgs e)
-        {
-            if (dgvIssues.SelectedRows.Count > 0)
-            {
-                var row = dgvIssues.SelectedRows[0];
-                if (row.DataBoundItem is IssueViewModel issue)
+                using var form = new IssueForm(_apiService, issue, _isDarkMode);
+                if (form.ShowDialog(this) == DialogResult.OK)
                 {
-                    _selectedIssueId = issue.IssueId;
-                    txtTitle.Text = issue.Title;
-                    txtOwner.Text = issue.IssueOwner ?? "";
-                    txtDescription.Text = issue.Description ?? "";
-
-                    cmbFormStatus.SelectedValue = issue.StatusId;
-                    cmbFormPriority.SelectedValue = issue.PriorityId;
-                    cmbFormIssueType.SelectedValue = issue.IssueTypeId;
-                    cmbFormDepartment.SelectedValue = issue.DepartmentId;
+                    await LoadIssuesAsync();
                 }
             }
         }
@@ -516,6 +335,13 @@ namespace IssueTracker.WinFormsApp
             }
         }
 
+        private async void btnDepartment_Click(object? sender, EventArgs e)
+        {
+            using var deptForm = new DepartmentForm(_apiService, _isDarkMode);
+            deptForm.ShowDialog(this);
+            await LoadLookupDataAsync();
+        }
+
         private void chkDarkMode_CheckedChanged(object? sender, EventArgs e)
         {
             _isDarkMode = chkDarkMode.Checked;
@@ -532,7 +358,6 @@ namespace IssueTracker.WinFormsApp
                 panelMenu.BackColor = Color.FromArgb(30, 41, 59); // slate-800
                 panelTitle.BackColor = Color.FromArgb(30, 41, 59);
                 panelFilter.BackColor = Color.FromArgb(30, 41, 59);
-                panelIssueForm.BackColor = Color.FromArgb(30, 41, 59);
                 panelIssueList.BackColor = Color.FromArgb(30, 41, 59);
 
                 lblTitle.ForeColor = Color.White;
@@ -543,14 +368,6 @@ namespace IssueTracker.WinFormsApp
                 label4.ForeColor = Color.White;
                 label5.ForeColor = Color.White;
                 label6.ForeColor = Color.White;
-                label7.ForeColor = Color.White;
-                lbl.ForeColor = Color.White;
-                label8.ForeColor = Color.White;
-                label9.ForeColor = Color.White;
-                label10.ForeColor = Color.White;
-                label11.ForeColor = Color.White;
-                label12.ForeColor = Color.White;
-                label13.ForeColor = Color.White;
                 lblIssueList.ForeColor = Color.White;
 
                 dgvIssues.BackgroundColor = Color.FromArgb(30, 41, 59);
@@ -562,13 +379,12 @@ namespace IssueTracker.WinFormsApp
             }
             else
             {
-                // Light Theme (Matching Mockup Image 2)
+                // Light Theme
                 this.BackColor = Color.FromArgb(248, 250, 252);
                 panelContent.BackColor = Color.FromArgb(248, 250, 252);
                 panelMenu.BackColor = Color.White;
                 panelTitle.BackColor = Color.White;
                 panelFilter.BackColor = Color.White;
-                panelIssueForm.BackColor = Color.White;
                 panelIssueList.BackColor = Color.White;
 
                 lblTitle.ForeColor = Color.FromArgb(15, 23, 42);
@@ -579,14 +395,6 @@ namespace IssueTracker.WinFormsApp
                 label4.ForeColor = Color.FromArgb(71, 85, 105);
                 label5.ForeColor = Color.FromArgb(71, 85, 105);
                 label6.ForeColor = Color.FromArgb(71, 85, 105);
-                label7.ForeColor = Color.FromArgb(15, 23, 42);
-                lbl.ForeColor = Color.FromArgb(71, 85, 105);
-                label8.ForeColor = Color.FromArgb(71, 85, 105);
-                label9.ForeColor = Color.FromArgb(71, 85, 105);
-                label10.ForeColor = Color.FromArgb(71, 85, 105);
-                label11.ForeColor = Color.FromArgb(71, 85, 105);
-                label12.ForeColor = Color.FromArgb(71, 85, 105);
-                label13.ForeColor = Color.FromArgb(71, 85, 105);
                 lblIssueList.ForeColor = Color.FromArgb(15, 23, 42);
 
                 dgvIssues.BackgroundColor = Color.White;

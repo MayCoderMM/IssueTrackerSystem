@@ -36,6 +36,7 @@ namespace IssueTracker.WinFormsApp.Services
         public string? CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
         public DateTime? UpdatedDate { get; set; }
+        public DateTime? ResponseDate { get; set; }
     }
 
     public class LookupItem
@@ -172,8 +173,15 @@ namespace IssueTracker.WinFormsApp.Services
                         DepartmentName = i.Department != null ? i.Department.DepartmentName : string.Empty,
                         AssigneeId = i.AssigneeId,
                         AssigneeName = i.Assignee != null ? i.Assignee.StaffName : null,
+                        SupervisorId = i.SupervisorId,
+                        SupervisorName = i.Supervisor != null ? i.Supervisor.StaffName : null,
                         IssueOwner = i.IssueOwner,
                         ContactChannel = i.ContactChannel,
+                        StartDate = i.StartDate.HasValue ? i.StartDate.Value.ToDateTime(TimeOnly.MinValue) : null,
+                        DueDate = i.DueDate.HasValue ? i.DueDate.Value.ToDateTime(TimeOnly.MinValue) : null,
+                        ResponseDate = i.ResponseDate.HasValue ? i.ResponseDate.Value.ToDateTime(TimeOnly.MinValue) : null,
+                        AttachmentPath = i.AttachmentPath,
+                        ResolutionRemark = i.ResolutionRemark,
                         CreatedBy = i.CreatedBy,
                         CreatedDate = i.CreatedDate,
                         UpdatedDate = i.UpdatedDate
@@ -187,24 +195,25 @@ namespace IssueTracker.WinFormsApp.Services
 
         public async Task<ApiResult> CreateIssueAsync(IssueViewModel model)
         {
-            var payload = new
-            {
-                title = model.Title,
-                description = model.Description,
-                statusId = model.StatusId,
-                priorityId = model.PriorityId,
-                issueTypeId = model.IssueTypeId,
-                departmentId = model.DepartmentId,
-                assigneeId = model.AssigneeId,
-                supervisorId = model.SupervisorId,
-                issueOwner = model.IssueOwner,
-                contactChannel = model.ContactChannel,
-                startDate = model.StartDate?.ToString("yyyy-MM-dd"),
-                dueDate = model.DueDate?.ToString("yyyy-MM-dd"),
-                attachmentPath = model.AttachmentPath,
-                resolutionRemark = model.ResolutionRemark,
-                createdBy = string.IsNullOrWhiteSpace(model.CreatedBy) ? "Admin User" : model.CreatedBy
-            };
+                var payload = new
+                {
+                    title = model.Title,
+                    description = model.Description,
+                    statusId = model.StatusId,
+                    priorityId = model.PriorityId,
+                    issueTypeId = model.IssueTypeId,
+                    departmentId = model.DepartmentId,
+                    assigneeId = model.AssigneeId,
+                    supervisorId = model.SupervisorId,
+                    issueOwner = model.IssueOwner,
+                    contactChannel = model.ContactChannel,
+                    startDate = model.StartDate?.ToString("yyyy-MM-dd"),
+                    dueDate = model.DueDate?.ToString("yyyy-MM-dd"),
+                    responseDate = model.ResponseDate?.ToString("yyyy-MM-dd"),
+                    attachmentPath = model.AttachmentPath,
+                    resolutionRemark = model.ResolutionRemark,
+                    createdBy = string.IsNullOrWhiteSpace(model.CreatedBy) ? "Admin User" : model.CreatedBy
+                };
 
             try
             {
@@ -241,6 +250,7 @@ namespace IssueTracker.WinFormsApp.Services
                 };
                 if (model.StartDate.HasValue) entity.StartDate = DateOnly.FromDateTime(model.StartDate.Value);
                 if (model.DueDate.HasValue) entity.DueDate = DateOnly.FromDateTime(model.DueDate.Value);
+                if (model.ResponseDate.HasValue) entity.ResponseDate = DateOnly.FromDateTime(model.ResponseDate.Value);
 
                 db.Issues.Add(entity);
                 int count = db.SaveChanges();
@@ -268,6 +278,8 @@ namespace IssueTracker.WinFormsApp.Services
                 contactChannel = model.ContactChannel,
                 startDate = model.StartDate?.ToString("yyyy-MM-dd"),
                 dueDate = model.DueDate?.ToString("yyyy-MM-dd"),
+                responseDate = model.ResponseDate?.ToString("yyyy-MM-dd"),
+                attachmentPath = model.AttachmentPath,
                 resolutionRemark = model.ResolutionRemark,
                 updatedBy = "Admin User"
             };
@@ -302,7 +314,14 @@ namespace IssueTracker.WinFormsApp.Services
                     item.IssueTypeId = model.IssueTypeId;
                     item.DepartmentId = model.DepartmentId;
                     item.AssigneeId = model.AssigneeId;
+                    item.SupervisorId = model.SupervisorId;
                     item.IssueOwner = model.IssueOwner;
+                    item.ContactChannel = model.ContactChannel;
+                    item.AttachmentPath = model.AttachmentPath;
+                    item.ResolutionRemark = model.ResolutionRemark;
+                    item.StartDate = model.StartDate.HasValue ? DateOnly.FromDateTime(model.StartDate.Value) : null;
+                    item.DueDate = model.DueDate.HasValue ? DateOnly.FromDateTime(model.DueDate.Value) : null;
+                    item.ResponseDate = model.ResponseDate.HasValue ? DateOnly.FromDateTime(model.ResponseDate.Value) : null;
                     item.UpdatedDate = DateTime.Now;
                     int count = db.SaveChanges();
                     return new ApiResult { IsSuccess = count > 0, Message = count > 0 ? "Updating Successful." : "Updating Failed." };
@@ -450,6 +469,169 @@ namespace IssueTracker.WinFormsApp.Services
             {
                 return new List<LookupItem>();
             }
+        }
+
+        public async Task<List<LookupItem>> GetStaffsAsync()
+        {
+            var res = await TryGetAsync("Staff");
+            if (res != null && res.IsSuccessStatusCode)
+            {
+                try
+                {
+                    var json = await res.Content.ReadAsStringAsync();
+                    var items = JsonConvert.DeserializeObject<List<Staff>>(json);
+                    if (items != null) return items.Select(x => new LookupItem { Id = x.StaffId, Name = x.StaffName }).ToList();
+                }
+                catch { }
+            }
+
+            try
+            {
+                using var db = new AppDbContext();
+                return db.Staff.Select(x => new LookupItem { Id = x.StaffId, Name = x.StaffName }).ToList();
+            }
+            catch
+            {
+                return new List<LookupItem>();
+            }
+        }
+
+        public async Task<List<Department>> GetDepartmentListAsync()
+        {
+            var res = await TryGetAsync("Department");
+            if (res != null && res.IsSuccessStatusCode)
+            {
+                try
+                {
+                    var json = await res.Content.ReadAsStringAsync();
+                    var items = JsonConvert.DeserializeObject<List<Department>>(json);
+                    if (items != null) return items;
+                }
+                catch { }
+            }
+
+            try
+            {
+                using var db = new AppDbContext();
+                return db.Departments.ToList();
+            }
+            catch
+            {
+                return new List<Department>();
+            }
+        }
+
+        public async Task<ApiResult> CreateDepartmentAsync(string departmentName)
+        {
+            var payload = new { departmentName };
+            try
+            {
+                var content = new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json");
+                var response = await TryPostAsync("Department", content);
+                if (response != null && response.IsSuccessStatusCode)
+                {
+                    var json = await response.Content.ReadAsStringAsync();
+                    var result = JsonConvert.DeserializeObject<ApiResult>(json);
+                    if (result != null) return result;
+                }
+            }
+            catch { }
+
+            try
+            {
+                using var db = new AppDbContext();
+                var entity = new Department
+                {
+                    DepartmentName = departmentName
+                };
+                db.Departments.Add(entity);
+                int count = db.SaveChanges();
+                return new ApiResult
+                {
+                    IsSuccess = count > 0,
+                    Message = count > 0 ? "Saving Successful." : "Saving Failed.",
+                    IssueId = entity.DepartmentId
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResult { IsSuccess = false, Message = ex.Message };
+            }
+        }
+
+        public async Task<ApiResult> UpdateDepartmentAsync(int departmentId, string departmentName)
+        {
+            var payload = new { departmentId, departmentName };
+            foreach (var baseUrl in BaseUrls)
+            {
+                try
+                {
+                    var content = new StringContent(JsonConvert.SerializeObject(payload), Encoding.UTF8, "application/json");
+                    var request = new HttpRequestMessage(new HttpMethod("PATCH"), $"{baseUrl}/Department/{departmentId}") { Content = content };
+                    var response = await _client.SendAsync(request);
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var json = await response.Content.ReadAsStringAsync();
+                        var result = JsonConvert.DeserializeObject<ApiResult>(json);
+                        if (result != null) return result;
+                    }
+                }
+                catch { }
+            }
+
+            try
+            {
+                using var db = new AppDbContext();
+                var item = db.Departments.FirstOrDefault(x => x.DepartmentId == departmentId);
+                if (item != null)
+                {
+                    item.DepartmentName = departmentName;
+                    int count = db.SaveChanges();
+                    return new ApiResult { IsSuccess = count > 0, Message = count > 0 ? "Updating Successful." : "Updating Failed." };
+                }
+            }
+            catch (Exception ex)
+            {
+                return new ApiResult { IsSuccess = false, Message = ex.Message };
+            }
+
+            return new ApiResult { IsSuccess = false, Message = "Department not found." };
+        }
+
+        public async Task<ApiResult> DeleteDepartmentAsync(int departmentId)
+        {
+            foreach (var baseUrl in BaseUrls)
+            {
+                try
+                {
+                    var response = await _client.DeleteAsync($"{baseUrl}/Department/{departmentId}");
+                    if (response.IsSuccessStatusCode)
+                    {
+                        var json = await response.Content.ReadAsStringAsync();
+                        var result = JsonConvert.DeserializeObject<ApiResult>(json);
+                        if (result != null) return result;
+                    }
+                }
+                catch { }
+            }
+
+            try
+            {
+                using var db = new AppDbContext();
+                var item = db.Departments.FirstOrDefault(x => x.DepartmentId == departmentId);
+                if (item != null)
+                {
+                    db.Departments.Remove(item);
+                    int count = db.SaveChanges();
+                    return new ApiResult { IsSuccess = count > 0, Message = count > 0 ? "Deleting Successful." : "Deleting Failed." };
+                }
+            }
+            catch (Exception ex)
+            {
+                return new ApiResult { IsSuccess = false, Message = ex.Message };
+            }
+
+            return new ApiResult { IsSuccess = false, Message = "Department not found." };
         }
     }
 }
